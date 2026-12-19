@@ -639,12 +639,25 @@ function addMentorMsg(role, text) {
 }
 
 async function askGemini(question) {
-  var key = (state.settings.geminiKey || "").trim();
-  if (!key) return null;
   var ctx = mentorSummary();
   var prompt = "You are FocusFlow Mentor, a warm ADHD-aware coach for a digital marketer in India (2-3 years experience, goal: AI Digital Marketing & MarTech career, daily social posts + job applications, health first: prayers, exercise, sleep). " +
     "Rules: short reply (max 120 words), ONE tiny next step (2-25 min), no medical advice, no shame, specific to context.\nContext: " + ctx.text +
     "\nUser: " + question + "\nReply now:";
+  // 1) Server-held key (Render env GEMINI_API_KEY via /api/mentor) — preferred, key never in browser code
+  try {
+    var sr = await fetch("/api/mentor", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: prompt }),
+    });
+    if (sr.ok) {
+      var sd = await sr.json();
+      if (sd && sd.text) return sd.text;
+    }
+  } catch (e) { /* fall through to personal key */ }
+  // 2) Personal key saved in this app's settings (direct Gemini call)
+  var key = (state.settings.geminiKey || "").trim();
+  if (!key) return null;
   var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key), {
     method: "POST",
     headers: { "Content-Type": "application/json" },

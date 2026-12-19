@@ -137,10 +137,54 @@ function activeSessions() {
   });
 }
 
+function extractText(obj) {
+  if (obj == null) return "";
+  if (typeof obj === "string") return obj;
+  if (Array.isArray(obj)) return obj.map(extractText).filter(Boolean).join("\n");
+  if (typeof obj === "object") {
+    if (typeof obj.text === "string") return obj.text;
+    const parts = [];
+    for (const k of ["content", "output", "parts", "candidates", "children"]) {
+      if (k in obj) { const t = extractText(obj[k]); if (t) parts.push(t); }
+    }
+    return parts.join("\n");
+  }
+  return "";
+}
+
 async function handleAPI(req, res, pathname) {
   if (req.method === "OPTIONS") { sendJSON(res, 204, {}); return; }
 
   if (pathname === "/api/health") { sendJSON(res, 200, { ok: true, app: "focusflow", time: new Date().toISOString() }); return; }
+
+  // AI Mentor proxy: server holds GEMINI_API_KEY in env (Render dashboard),
+  // never in code/repo. App calls this first, falls back to built-in coach.
+  if (pathname === "/api/mentor" && req.method === "POST") {
+    const apiKey = process.env.GEMINI_API_KEY || "";
+    if (!apiKey) { sendJSON(res, 503, { error: "GEMINI_API_KEY not set on server" }); return; }
+    const body = await readBody(req);
+    const prompt = String(body.prompt || "").slice(0, 6000);
+    if (!prompt) { sendJSON(res, 400, { error: "prompt required" }); return; }
+    try {
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 30000);
+      const up = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({ model: process.env.GEMINI_MODEL || "gemini-4-hydrogen", input: prompt }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(to);
+      const data = await up.json().catch(() => ({}));
+      if (!up.ok) { sendJSON(res, 502, { error: "Gemini upstream " + up.status }); return; }
+      const text = extractText(data).trim();
+      if (!text) { sendJSON(res, 502, { error: "Empty Gemini response" }); return; }
+      sendJSON(res, 200, { text: text.slice(0, 4000) });
+    } catch (e) {
+      sendJSON(res, 502, { error: "Gemini request failed" });
+    }
+    return;
+  }
 
   if (pathname === "/api/state" && req.method === "GET") { sendJSON(res, 200, publicState()); return; }
 
