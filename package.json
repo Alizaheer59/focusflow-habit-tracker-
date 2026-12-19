@@ -1,0 +1,22 @@
+{
+  "name": "focusflow-habit-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FocusFlow — ADHD-friendly daily habit tracker with body doubling, external accountability and alarms. PWA + tiny Node backend, zero dependencies.",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/local-notifications": "^7.0.7"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11"
+  }
+}

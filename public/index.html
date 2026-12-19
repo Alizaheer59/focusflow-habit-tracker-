@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>FocusFlow — ADHD Habit Tracker</title>
+<meta name="description" content="Daily habit tracker with body doubling, accountability partner view and alarms. Built for ADHD brains: tiny steps, big buttons, zero shame." />
+<meta name="theme-color" content="#7c3aed" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="FocusFlow" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============ PARTNER (external monitoring) VIEW ============ -->
+<div id="partnerView" class="hidden">
+  <header class="app-head">
+    <div>
+      <div class="app-logo">🔭 Accountability View</div>
+      <p class="sub" id="partnerSub">Your partner's day, live.</p>
+    </div>
+  </header>
+  <main class="page">
+    <div class="card">
+      <div class="row-between"><h2 id="partnerGreeting">Today</h2><strong id="partnerPct">—</strong></div>
+      <div class="progress"><div id="partnerProgressBar" class="progress-fill"></div></div>
+      <div id="partnerList" class="habit-list"></div>
+      <p class="muted small" id="partnerNote"></p>
+    </div>
+  </main>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div id="mainApp">
+  <header class="app-head">
+    <div>
+      <div class="app-logo">🧭 FocusFlow</div>
+      <p class="sub" id="todayLine">Today</p>
+    </div>
+    <div class="head-progress">
+      <div id="dayPct" class="day-pct">0%</div>
+      <div class="progress small-progress"><div id="dayProgressBar" class="progress-fill"></div></div>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- TODAY -->
+    <section id="view-today" class="view">
+      <div id="nowCard" class="now-card"></div>
+
+      <div class="card social-pack-card" id="socialPackCard">
+        <div class="row-between"><h3 style="margin:0">📣 Today's social post pack</h3><span class="muted small" id="socialPackDate"></span></div>
+        <p id="socialTopic" class="social-topic"></p>
+        <div id="socialPackBody"></div>
+        <p class="muted small">⏰ Reminder daily 6:30 PM in-app + same pack on Telegram (reels bot). Copy → paste → post on LinkedIn · Instagram · Facebook · X.</p>
+      </div>
+      <div class="row-between section-head">
+        <h2>Today's habits</h2>
+        <button id="quickAddBtn" class="btn-small-ghost" type="button">＋ Habit</button>
+      </div>
+      <div id="todayList" class="habit-list"></div>
+      <div id="allDoneCard" class="card done-card hidden">
+        <div class="big-check">🎉</div>
+        <h3>All done for today!</h3>
+        <p>Your brain loves a finished day. Rest now — you earned it.</p>
+      </div>
+    </section>
+
+    <!-- HABITS (manage) -->
+    <section id="view-habits" class="view hidden">
+      <h2 class="section-title">My habits</h2>
+      <p class="muted">Every habit needs a <strong>tiny 2-minute version</strong> — on hard-moment days, the tiny version still counts. No zero days, no shame.</p>
+
+      <form id="habitForm" class="card">
+        <input type="hidden" id="habitId" />
+        <label>Emoji<input id="habitIcon" type="text" maxlength="4" placeholder="💧" /></label>
+        <label>Habit name<input id="habitName" type="text" required placeholder="e.g. Drink water" /></label>
+        <div class="grid2">
+          <label>Category
+            <select id="habitCategory">
+              <option>Health</option><option>Work</option><option>Mind</option>
+              <option>Growth</option><option>Home</option><option>Night</option><option>Other</option>
+            </select>
+          </label>
+          <label>Times per day<input id="habitTarget" type="number" min="1" max="99" value="1" /></label>
+        </div>
+        <label>Unit (optional)<input id="habitUnit" type="text" placeholder="glasses / pages / minutes" /></label>
+        <label>Tiny 2-minute version<input id="habitTiny" type="text" placeholder="e.g. Drink one small sip now" /></label>
+        <div class="label-row"><span>Alarm times</span></div>
+        <div class="time-row">
+          <input id="habitTimeInput" type="time" />
+          <button id="addTimeBtn" class="btn-small-ghost" type="button">＋ Add time</button>
+        </div>
+        <div id="habitTimesChips" class="chips"></div>
+        <div class="row-gap">
+          <button class="btn-primary" type="submit">Save habit</button>
+          <button id="cancelEditBtn" class="btn-ghost hidden" type="button">Cancel edit</button>
+        </div>
+      </form>
+
+      <div id="manageList" class="habit-list"></div>
+    </section>
+
+    <!-- JOBS -->
+    <section id="view-jobs" class="view hidden">
+      <h2 class="section-title">💼 Job applications</h2>
+      <p class="muted">Government &amp; private jobs — every application, deadline and follow-up tracked day by day.</p>
+
+      <div class="card"><div id="jobsStats" class="jobs-stats"></div></div>
+
+      <div class="card hidden" id="jobFollowupCard">
+        <h3>⏰ Follow-ups due</h3>
+        <div id="jobFollowups"></div>
+      </div>
+
+      <form id="jobForm" class="card">
+        <h3 id="jobFormTitle">Add application</h3>
+        <input type="hidden" id="jobId" />
+        <div class="grid2">
+          <label>Company / Department<input id="jobCompany" type="text" required placeholder="e.g. SSC, TCS, Local startup" /></label>
+          <label>Role / Post<input id="jobRole" type="text" required placeholder="e.g. Digital Marketing Executive" /></label>
+        </div>
+        <div class="grid2">
+          <label>Type
+            <select id="jobType">
+              <option>Government</option>
+              <option selected>Private</option>
+              <option>Internship</option>
+              <option>Contract / Freelance</option>
+            </select>
+          </label>
+          <label>Status
+            <select id="jobStatus">
+              <option>Saved / To Apply</option>
+              <option selected>Applied</option>
+              <option>Shortlisted</option>
+              <option>Interview</option>
+              <option>Offer</option>
+              <option>Rejected</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid2">
+          <label>Applied date<input id="jobAppliedDate" type="date" /></label>
+          <label>Deadline<input id="jobDeadline" type="date" /></label>
+        </div>
+        <div class="grid2">
+          <label>Follow-up date<input id="jobFollowUpDate" type="date" /></label>
+          <label>Job link<input id="jobLink" type="text" placeholder="https://…" /></label>
+        </div>
+        <label>Notes<textarea id="jobNotes" rows="2" placeholder="Exam date, salary, referral, documents needed…"></textarea></label>
+        <div class="row-gap">
+          <button class="btn-primary" type="submit">Save application</button>
+          <button id="cancelJobEditBtn" class="btn-ghost hidden" type="button">Cancel edit</button>
+        </div>
+      </form>
+
+      <div id="jobsList" class="habit-list"></div>
+    </section>
+
+    <!-- FOCUS / BODY DOUBLING -->
+    <section id="view-focus" class="view hidden">
+      <h2 class="section-title">🤝 Body Doubling</h2>
+      <p class="muted">Work alongside someone (or your virtual partner) so starting feels easier. State your intention, start the timer, tap “I'm here” when your partner checks in.</p>
+
+      <div class="card" id="sessionSetupCard">
+        <label>My intention — what will I do?<input id="sessionIntention" type="text" placeholder="e.g. Write the client proposal" /></label>
+        <div class="grid2">
+          <label>Duration
+            <select id="sessionDuration">
+              <option value="10">10 min — tiny start</option>
+              <option value="25" selected>25 min — classic</option>
+              <option value="50">50 min — deep work</option>
+              <option value="90">90 min — marathon</option>
+            </select>
+          </label>
+          <label>Partner name (optional)<input id="sessionPartner" type="text" placeholder="e.g. Sara / Virtual buddy" /></label>
+        </div>
+        <button id="startSessionBtn" class="btn-primary wide" type="button">▶ Start body-doubling session</button>
+        <div class="divider"><span>join a partner's session</span></div>
+        <div class="row-gap">
+          <input id="joinCodeInput" type="text" placeholder="Session code e.g. A1B2C3" autocapitalize="characters" />
+          <input id="joinNameInput" type="text" placeholder="Your name" />
+          <button id="joinSessionBtn" class="btn-ghost" type="button">Join</button>
+        </div>
+      </div>
+
+      <div class="card session-card hidden" id="sessionActiveCard">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 120 120" class="ring">
+            <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
+            <circle cx="60" cy="60" r="52" id="ringFg" class="ring-fg"></circle>
+          </svg>
+          <div class="ring-center">
+            <div id="sessionClock">25:00</div>
+            <div class="muted small" id="sessionCodeLabel">code —</div>
+          </div>
+        </div>
+        <p id="sessionIntentionLabel" class="session-intention"></p>
+        <div class="partner-presence">
+          <div class="avatar-pulse" id="partnerAvatar">👤</div>
+          <div>
+            <strong id="sessionPartnerLabel">Partner</strong>
+            <div id="partnerMessage" class="muted">I'm here with you. Let's begin gently.</div>
+            <div id="participantsLabel" class="muted small"></div>
+          </div>
+        </div>
+        <div class="row-gap center">
+          <button id="checkInBtn" class="btn-primary" type="button">✅ I'm here</button>
+          <button id="endSessionBtn" class="btn-ghost" type="button">End session</button>
+        </div>
+        <p class="muted small center">Check-ins this session: <strong id="sessionCheckins">0</strong></p>
+      </div>
+
+      <div class="card">
+        <h3>🔭 Accountability partner</h3>
+        <p class="muted">Your partner gets a read-only live view of your day (no login for them — treat the link like a key).</p>
+        <label>Partner name<input id="partnerNameInput" type="text" placeholder="e.g. Best friend / sibling / coach" /></label>
+        <label>Partner WhatsApp number (optional)<input id="partnerPhoneInput" type="tel" placeholder="919876543210" /></label>
+        <div class="row-gap">
+          <button id="copyPartnerLinkBtn" class="btn-ghost" type="button">🔗 Copy my progress link</button>
+          <button id="whatsappPartnerBtn" class="btn-ghost" type="button">💬 Send via WhatsApp</button>
+        </div>
+        <p class="muted small" id="partnerLinkHint"></p>
+      </div>
+    </section>
+
+    <!-- AI MENTOR -->
+    <section id="view-mentor" class="view hidden">
+      <h2 class="section-title">🤖 AI Mentor</h2>
+      <p class="muted">Your guide for health + career progress. It sees today's habits, streaks and job follow-ups, then gives <strong>one tiny next step</strong> — never a lecture.</p>
+      <div id="mentorChat" class="mentor-chat card"></div>
+      <div class="row-gap mentor-quick">
+        <button type="button" class="btn-ghost" data-mentor-q="plan">📋 Plan my day</button>
+        <button type="button" class="btn-ghost" data-mentor-q="unstuck">🧩 I'm stuck — break it down</button>
+        <button type="button" class="btn-ghost" data-mentor-q="post">📣 Post idea help</button>
+        <button type="button" class="btn-ghost" data-mentor-q="health">💪 Health reset</button>
+      </div>
+      <div class="mentor-input-row">
+        <input id="mentorInput" type="text" placeholder="Ask your mentor… e.g. I feel overwhelmed by applications" />
+        <button id="mentorSendBtn" class="btn-primary" type="button">Ask</button>
+      </div>
+      <div class="card">
+        <h3>🔑 Gemini API key (optional, free)</h3>
+        <p class="muted small">Without a key, Mentor uses built-in coaching (works offline). To enable full AI chat: create a free key at <strong>aistudio.google.com/apikey</strong>, paste it here. It stays in this app's storage on your device/server only — never share it publicly.</p>
+        <label>Gemini API key<input id="geminiKeyInput" type="password" placeholder="AIza…" autocomplete="off" /></label>
+        <label>Your career goal (mentor memory)<input id="careerGoalInput" type="text" placeholder="AI Digital Marketing &amp; MarTech career — daily posts, applications, health first" /></label>
+        <button id="saveAiSettingsBtn" class="btn-ghost" type="button">Save AI settings</button>
+        <p id="aiStatus" class="muted small"></p>
+      </div>
+    </section>
+
+    <!-- STATS / REPORT -->
+    <section id="view-stats" class="view hidden">
+      <h2 class="section-title">📊 My progress</h2>
+
+      <div class="card">
+        <h3>Last 5 weeks</h3>
+        <div id="heatmap" class="heatmap"></div>
+        <div class="legend muted small"><span class="sw done-sw"></span> done · <span class="sw miss-sw"></span> missed · <span class="sw none-sw"></span> no data</div>
+        <p class="muted small">👆 Tap any date square — or use the picker below — to see that full day's progress. History is saved day-by-day inside the app and never expires.</p>
+        <div id="streakList"></div>
+      </div>
+
+      <div class="card" id="dayHistoryCard">
+        <h3>📅 Day-by-day history</h3>
+        <div class="row-gap" style="align-items:stretch">
+          <button id="prevDayBtn" class="btn-ghost" type="button" aria-label="Previous day">‹</button>
+          <input id="dayPicker" type="date" aria-label="Pick a date" style="flex:1;margin-top:0" />
+          <button id="nextDayBtn" class="btn-ghost" type="button" aria-label="Next day">›</button>
+        </div>
+        <div class="row-gap">
+          <button id="yesterdayBtn" class="btn-small-ghost" type="button">Yesterday</button>
+          <button id="todayDateBtn" class="btn-small-ghost" type="button">Today</button>
+        </div>
+        <div id="dayDetailBody"></div>
+      </div>
+
+      <div class="card">
+        <h3>🛎 Alarm system test</h3>
+        <p class="muted">Alarms use sound + vibration + full-screen popup, and a phone notification if you allow it.</p>
+        <div class="row-gap">
+          <button id="enableNotifsBtn" class="btn-primary" type="button">🔔 Allow notifications</button>
+          <button id="testAlarmBtn" class="btn-ghost" type="button">▶ Test alarm now</button>
+          <button id="ringPhoneBtn" class="btn-ghost" type="button">📱 Ring my phone in 10 sec</button>
+        </div>
+        <p class="muted small" id="notifStatus"></p>
+      </div>
+
+      <div class="card">
+        <h3>📋 Today's report</h3>
+        <pre id="dailyReport" class="report-box"></pre>
+        <div class="row-gap">
+          <button id="copyReportBtn" class="btn-ghost" type="button">📋 Copy report</button>
+          <button id="shareReportBtn" class="btn-ghost" type="button">💬 Share WhatsApp</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>👤 Me</h3>
+        <label>My name / nickname<input id="myNameInput" type="text" placeholder="e.g. Ali" /></label>
+        <label class="check-row"><input id="soundToggle" type="checkbox" /> Alarm sound</label>
+        <label class="check-row"><input id="vibrationToggle" type="checkbox" /> Vibration</label>
+        <p class="muted small">On iPhone, alarms ring loudest when FocusFlow is installed on the home screen and recently opened. For a guaranteed wake-up backup, keep your phone's Clock alarm as well.</p>
+      </div>
+
+      <div class="card" id="driveCard">
+        <h3>☁️ Google Drive backup</h3>
+        <p class="muted">Sign in with Google once, and your full history (habits, streaks, prayers, jobs) is backed up to the private app folder in your Drive — so it's never lost when you change phone. Free, no server cost.</p>
+        <label>Google Client ID<input id="googleClientIdInput" type="text" placeholder="123456789.apps.googleusercontent.com" autocomplete="off" /></label>
+        <div class="row-gap">
+          <button id="driveSignInBtn" class="btn-primary" type="button">🔐 Sign in with Google</button>
+          <button id="driveBackupBtn" class="btn-ghost" type="button">⬆ Backup now</button>
+          <button id="driveRestoreBtn" class="btn-ghost" type="button">⬇ Restore</button>
+        </div>
+        <label class="check-row"><input id="driveAutoToggle" type="checkbox" /> Auto-backup to Drive whenever data changes</label>
+        <p class="muted small" id="driveStatus">Not signed in.</p>
+        <details class="drive-help">
+          <summary>How to get a free Client ID (5 minutes, one time)</summary>
+          <ol class="muted">
+            <li>Go to <strong>console.cloud.google.com</strong> → create a project (free).</li>
+            <li><strong>APIs &amp; Services → Library</strong> → enable <strong>Google Drive API</strong>.</li>
+            <li><strong>OAuth consent screen</strong> → External → add your own Gmail as a <strong>Test user</strong>.</li>
+            <li><strong>Credentials → Create → OAuth client ID → Web application</strong>. Authorized JavaScript origins: add this app's address exactly as shown in your browser bar (e.g. <code>http://localhost:3000</code> and your deployed https:// address).</li>
+            <li>Paste the Client ID above → **Sign in with Google**. Done — backups go to Drive's hidden app folder (only FocusFlow can see it, 1 GB free per user).</li>
+          </ol>
+          <p class="muted small">Tip: do the Google sign-in in Chrome/PWA. Inside the Android APK, Google blocks sign-in popups — use Export/Import file below there instead, and keep the file in your Drive app.</p>
+        </details>
+        <div class="divider"><span>or backup as a file</span></div>
+        <div class="row-gap">
+          <button id="exportBackupBtn" class="btn-ghost" type="button">📤 Export backup file</button>
+          <label class="btn-ghost import-label" for="importBackupInput">📥 Import backup file</label>
+          <input id="importBackupInput" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main">
+    <button type="button" data-view="today" class="nav-btn active">🏠<span>Today</span></button>
+    <button type="button" data-view="habits" class="nav-btn">✅<span>Habits</span></button>
+    <button type="button" data-view="jobs" class="nav-btn">💼<span>Jobs</span></button>
+    <button type="button" data-view="focus" class="nav-btn">🤝<span>Focus</span></button>
+    <button type="button" data-view="mentor" class="nav-btn">🤖<span>Mentor</span></button>
+    <button type="button" data-view="stats" class="nav-btn">📊<span>Stats</span></button>
+  </nav>
+
+  <!-- Alarm overlay -->
+  <div id="alarmOverlay" class="alarm-overlay hidden" role="alertdialog" aria-label="Alarm">
+    <div class="alarm-card">
+      <div id="alarmIcon" class="alarm-icon">⏰</div>
+      <h2 id="alarmTitle">Time!</h2>
+      <p id="alarmBody" class="alarm-body"></p>
+      <p id="alarmTiny" class="muted"></p>
+      <div class="alarm-actions">
+        <button id="alarmDoneBtn" class="btn-primary big-btn" type="button">✅ Done</button>
+        <button id="alarmSnoozeBtn" class="btn-ghost big-btn" type="button">😴 Snooze 5 min</button>
+      </div>
+      <button id="alarmTinyBtn" class="btn-link" type="button">Do the tiny 2-min version instead</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

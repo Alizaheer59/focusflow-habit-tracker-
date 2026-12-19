@@ -1,0 +1,9 @@
+{
+  "appId": "com.munwarali.focusflow",
+  "appName": "FocusFlow",
+  "webDir": "public",
+  "backgroundColor": "#f4f5fb",
+  "android": {
+    "allowMixedContent": false
+  }
+}
