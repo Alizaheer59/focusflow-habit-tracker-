@@ -166,7 +166,7 @@ async function handleAPI(req, res, pathname) {
     const prompt = String(body.prompt || "").slice(0, 6000);
     if (!prompt) { sendJSON(res, 400, { error: "prompt required" }); return; }
     try {
-      const models = [...new Set([process.env.GEMINI_MODEL || "gemini-4-hydrogen", "gemini-2.5-flash", "gemini-2.0-flash"])];
+      const models = [...new Set([process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-2.5-flash"])];
       let lastStatus = 0, lastDetail = "";
       for (const model of models) {
         const ctrl = new AbortController();
