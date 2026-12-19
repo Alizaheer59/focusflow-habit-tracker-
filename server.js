@@ -166,20 +166,37 @@ async function handleAPI(req, res, pathname) {
     const prompt = String(body.prompt || "").slice(0, 6000);
     if (!prompt) { sendJSON(res, 400, { error: "prompt required" }); return; }
     try {
-      const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 30000);
-      const up = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({ model: process.env.GEMINI_MODEL || "gemini-4-hydrogen", input: prompt }),
-        signal: ctrl.signal,
-      });
-      clearTimeout(to);
-      const data = await up.json().catch(() => ({}));
-      if (!up.ok) { sendJSON(res, 502, { error: "Gemini upstream " + up.status }); return; }
-      const text = extractText(data).trim();
-      if (!text) { sendJSON(res, 502, { error: "Empty Gemini response" }); return; }
-      sendJSON(res, 200, { text: text.slice(0, 4000) });
+      const models = [...new Set([process.env.GEMINI_MODEL || "gemini-4-hydrogen", "gemini-2.5-flash", "gemini-2.0-flash"])];
+      let lastStatus = 0, lastDetail = "";
+      for (const model of models) {
+        const ctrl = new AbortController();
+        const to = setTimeout(() => ctrl.abort(), 30000);
+        let up;
+        try {
+          up = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({ model: model, input: prompt }),
+            signal: ctrl.signal,
+          });
+        } catch (e) {
+          clearTimeout(to);
+          lastStatus = 0; lastDetail = "request failed";
+          continue;
+        }
+        clearTimeout(to);
+        const data = await up.json().catch(() => ({}));
+        if (up.ok) {
+          const text = extractText(data).trim();
+          if (text) { sendJSON(res, 200, { text: text.slice(0, 4000), model: model }); return; }
+          lastStatus = 502; lastDetail = "empty response";
+          continue;
+        }
+        lastStatus = up.status;
+        lastDetail = String((data && data.error && data.error.message) || "").slice(0, 220);
+        if (![404, 503, 429].includes(up.status)) break; // auth/bad-request won't help another model
+      }
+      sendJSON(res, 502, { error: "Gemini upstream " + lastStatus, detail: lastDetail });
     } catch (e) {
       sendJSON(res, 502, { error: "Gemini request failed" });
     }
